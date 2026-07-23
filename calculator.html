@@ -111,155 +111,100 @@
     <div class="calculator">
         <div class="display" id="display">0</div>
         <div class="buttons">
-            <button class="clear" onclick="clearDisplay()">C</button>
-            <button class="operator" onclick="appendOperator('/')">/</button>
-            <button class="operator" onclick="appendOperator('*')">×</button>
-            <button class="operator" onclick="deleteLast()">⌫</button>
-            
-            <button onclick="appendNumber('7')">7</button>
-            <button onclick="appendNumber('8')">8</button>
-            <button onclick="appendNumber('9')">9</button>
-            <button class="operator" onclick="appendOperator('-')">-</button>
-            
-            <button onclick="appendNumber('4')">4</button>
-            <button onclick="appendNumber('5')">5</button>
-            <button onclick="appendNumber('6')">6</button>
-            <button class="operator" onclick="appendOperator('+')">+</button>
-            
-            <button onclick="appendNumber('1')">1</button>
-            <button onclick="appendNumber('2')">2</button>
-            <button onclick="appendNumber('3')">3</button>
-            <button class="equals" onclick="calculate()" rowspan="2">=</button>
-            
-            <button class="zero" onclick="appendNumber('0')">0</button>
-            <button onclick="appendDecimal()">.</button>
+            <button class="clear" data-action="clear">C</button>
+            <button class="operator" data-action="operator" data-value="/">/</button>
+            <button class="operator" data-action="operator" data-value="*">×</button>
+            <button class="operator" data-action="delete">⌫</button>
+
+            <button data-action="number" data-value="7">7</button>
+            <button data-action="number" data-value="8">8</button>
+            <button data-action="number" data-value="9">9</button>
+            <button class="operator" data-action="operator" data-value="-">-</button>
+
+            <button data-action="number" data-value="4">4</button>
+            <button data-action="number" data-value="5">5</button>
+            <button data-action="number" data-value="6">6</button>
+            <button class="operator" data-action="operator" data-value="+">+</button>
+
+            <button data-action="number" data-value="1">1</button>
+            <button data-action="number" data-value="2">2</button>
+            <button data-action="number" data-value="3">3</button>
+            <button class="equals" data-action="equals">=</button>
+
+            <button class="zero" data-action="number" data-value="0">0</button>
+            <button data-action="decimal">.</button>
         </div>
     </div>
 
-    <script>
-        let display = document.getElementById('display');
-        let currentInput = '0';
-        let shouldResetDisplay = false;
+    <script type="module">
+        import { Calculator } from './src/calculator.js';
+
+        const calc = new Calculator();
+        const display = document.getElementById('display');
 
         function updateDisplay() {
-            display.textContent = currentInput;
+            display.textContent = calc.getDisplay();
         }
 
-        function appendNumber(number) {
-            if (shouldResetDisplay) {
-                currentInput = '0';
-                shouldResetDisplay = false;
+        document.querySelector('.buttons').addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button) return;
+
+            const action = button.dataset.action;
+            const value = button.dataset.value;
+
+            switch (action) {
+                case 'number':
+                    calc.appendNumber(value);
+                    break;
+                case 'decimal':
+                    calc.appendDecimal();
+                    break;
+                case 'operator':
+                    calc.appendOperator(value);
+                    break;
+                case 'equals':
+                    calc.calculate();
+                    break;
+                case 'clear':
+                    calc.clear();
+                    break;
+                case 'delete':
+                    calc.deleteLast();
+                    break;
             }
-            
-            if (currentInput === '0') {
-                currentInput = number;
-            } else {
-                currentInput += number;
-            }
+
             updateDisplay();
-        }
+        });
 
-        function appendDecimal() {
-            if (shouldResetDisplay) {
-                currentInput = '0';
-                shouldResetDisplay = false;
-            }
-            
-            if (!currentInput.includes('.')) {
-                currentInput += '.';
-                updateDisplay();
-            }
-        }
-
-        function appendOperator(operator) {
-            if (shouldResetDisplay) {
-                shouldResetDisplay = false;
-            }
-            
-            const lastChar = currentInput[currentInput.length - 1];
-            if (['+', '-', '*', '/'].includes(lastChar)) {
-                currentInput = currentInput.slice(0, -1) + operator;
-            } else {
-                currentInput += operator;
-            }
-            updateDisplay();
-        }
-
-        function calculate() {
-            try {
-                // Заменяем × на * для вычисления
-                let expression = currentInput.replace(/×/g, '*');
-                
-                // Проверяем на деление на ноль
-                if (expression.includes('/0') && !expression.includes('/0.')) {
-                    currentInput = 'Ошибка';
-                    updateDisplay();
-                    shouldResetDisplay = true;
-                    return;
-                }
-                
-                const result = Function('"use strict"; return (' + expression + ')')();
-                
-                if (isNaN(result) || !isFinite(result)) {
-                    currentInput = 'Ошибка';
-                } else {
-                    currentInput = result.toString();
-                }
-                
-                updateDisplay();
-                shouldResetDisplay = true;
-            } catch (error) {
-                currentInput = 'Ошибка';
-                updateDisplay();
-                shouldResetDisplay = true;
-            }
-        }
-
-        function clearDisplay() {
-            currentInput = '0';
-            shouldResetDisplay = false;
-            updateDisplay();
-        }
-
-        function deleteLast() {
-            if (shouldResetDisplay) {
-                clearDisplay();
-                return;
-            }
-            
-            if (currentInput.length > 1) {
-                currentInput = currentInput.slice(0, -1);
-            } else {
-                currentInput = '0';
-            }
-            updateDisplay();
-        }
-
-        // Поддержка клавиатуры
-        document.addEventListener('keydown', function(event) {
+        document.addEventListener('keydown', (event) => {
             const key = event.key;
-            
+
             if (key >= '0' && key <= '9') {
-                appendNumber(key);
+                calc.appendNumber(key);
             } else if (key === '.') {
-                appendDecimal();
+                calc.appendDecimal();
             } else if (key === '+') {
-                appendOperator('+');
+                calc.appendOperator('+');
             } else if (key === '-') {
-                appendOperator('-');
+                calc.appendOperator('-');
             } else if (key === '*') {
-                appendOperator('*');
+                calc.appendOperator('*');
             } else if (key === '/') {
                 event.preventDefault();
-                appendOperator('/');
+                calc.appendOperator('/');
             } else if (key === 'Enter' || key === '=') {
                 event.preventDefault();
-                calculate();
+                calc.calculate();
             } else if (key === 'Escape' || key === 'c' || key === 'C') {
-                clearDisplay();
+                calc.clear();
             } else if (key === 'Backspace') {
-                deleteLast();
+                calc.deleteLast();
+            } else {
+                return;
             }
+
+            updateDisplay();
         });
     </script>
 </body>
